@@ -1,203 +1,187 @@
 # 🧭 Pathfinding Visualizer
-**C++ Backend · React (Vite) Frontend · Clean Architecture**
+**Native C++ Backend · React (Vite) Frontend · Custom HTTP Bridge**
 
-A **web-based pathfinding visualizer** that allows users to interactively explore and compare classic pathfinding algorithms on a 2D grid.  
-The project is built with a **high-performance C++ backend** and a **modern React frontend**, following **Clean Architecture principles**.
+A **high-performance pathfinding visualizer** that demonstrates how to connect a modern web interface with a raw native backend. 
+This project allows users to interactively explore and compare classic pathfinding algorithms (BFS, Dijkstra, A*) on a 2D grid, with the heavy lifting done by C++.
 
 ---
 
 ## ✨ Features
 
-- Interactive 2D grid (draw walls, choose start/end)
-- Step-by-step visualization of pathfinding algorithms
-- Supported algorithms:
-  - Breadth-First Search (BFS)
-  - Dijkstra’s Algorithm
-  - A* (A-Star)
-- Real-time animation with adjustable speed
-- Algorithm comparison:
-  - Number of visited nodes
-  - Path length
-  - Execution time
-- Clean, extensible architecture (easy to add new algorithms)
+- **Interactive Grid**: Draw walls, move start/end nodes, and clear the board.
+- **Native Performance**: Algorithms run in optimized C++17.
+- **Real-Time Visualization**: Smooth 60fps animation of the search process and final path.
+- **Algorithm Comparison**:
+  - **BFS**: Guarantess shortest path in unweighted graphs.
+  - **Dijkstra**: Uses priority queues for optimal pathfinding.
+  - **A* (A-Star)**: Uses Manhattan distance heuristic for fastest performance.
+- **Detailed Stats**: View execution time, nodes visited, and path length.
 
 ---
 
-## 🏗️ Architecture Overview
+## 🏗️ Architecture & Communication
 
-```
-[ React Frontend ]
-       |
-       | REST (JSON)
-       v
-[ C++ Backend API ]
-       |
-       v
-[ Pathfinding Algorithms ]
-```
+This project demonstrates a **"Native Backend, Web Frontend"** architecture. Instead of using a heavy framework like Crow or Drogon, the backend implements a **custom, lightweight HTTP server** from scratch to handle communication.
 
-### Design Principles
-- Separation of concerns
-- Framework-independent domain logic
-- Testable and extensible codebase
-- Production-style project structure
+### The communication flow is as follows:
+
+1.  **Frontend (React/TypeScript)**:
+    -   Manages the Grid state and UI logic.
+    -   Converts the Grid object into a JSON payload.
+    -   Sends a `POST` request to `http://localhost:8080/solve` using the browser's `fetch` API.
+
+2.  **Network Layer (JSON over HTTP)**:
+    -   Data is exchanged in strictly typed JSON format.
+    -   **Request**: Contains grid dimensions, wall positions, start/end coordinates, and selected algorithm.
+    -   **Response**: Contains a list of "steps" (visited nodes) and the final path sequence.
+
+3.  **Backend (C++17)**:
+    -   **Server**: A raw socket-based `HttpServer` listens on port 8080.
+    -   **Parsing**: Uses `nlohmann/json` to parse the incoming JSON string into C++ structs (`SolveRequest`).
+    -   **Domain**: runs the selected algorithm (BFS, Dijkstra, or A*) on the internal `Grid` model.
+    -   **Response**: The steps are recorded, serialized back to JSON, and sent successfully.
+
+```mermaid
+sequenceDiagram
+    participant UI as React Frontend
+    participant API as C++ HTTP Server
+    participant Algo as Pathfinding Logic
+
+    UI->>UI: User clicks "Start"
+    UI->>API: POST /solve (JSON)
+    Note right of UI: { algorithm: "BFS", grid: [...] }
+    
+    API->>Algo: Run Algorithm
+    Algo->>Algo: Compute Path & Steps
+    Algo-->>API: Return Result
+    
+    API-->>UI: 200 OK (JSON)
+    Note left of API: { steps: [...], stats: {...} }
+    
+    UI->>UI: Animate Steps on Canvas
+```
 
 ---
 
 ## 📁 Project Structure
 
-```
+```bash
 pathfinding-visualizer/
-├── frontend/                  # React + Vite frontend
-│   └── src/
-│       ├── app/
-│       ├── presentation/
-│       ├── application/
-│       ├── domain/
-│       └── infrastructure/
-│
-├── backend/                   # C++ backend
+├── frontend/                  # React + Vite + TypeScript
 │   ├── src/
-│   │   ├── api/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   └── infrastructure/
-│   ├── include/
-│   ├── Makefile
-│   └── bin/
+│   │   ├── presentation/      # UI Components (Pages, Canvas, Controls)
+│   │   ├── application/       # State Management
+│   │   ├── domain/            # Frontend Models (Grid, Cell)
+│   │   └── infrastructure/    # API Client (fetch wrapper)
 │
-├── docs/                      # Architecture & design docs
-└── README.md
+├── backend/                   # C++17 Native Application
+│   ├── src/
+│   │   ├── api/               # Request/Response Parsing
+│   │   ├── application/       # Service Layer to orchestrate algorithms
+│   │   ├── domain/            # Core Business Logic (Grid, Position)
+│   │   ├── infrastructure/    # Algorithms (BFS, A*, Dijkstra) & HTTP Server
+│   ├── Makefile               # Build System
+│   └── bin/                   # Compiled Executables
 ```
-
----
-
-## ⚙️ Tech Stack
-
-### Frontend
-- React
-- Vite
-- TypeScript
-- HTML Canvas
-
-### Backend
-- C++17
-- Makefile-based build system
-- REST API
-- Clean Architecture (Domain / Application / Infrastructure)
-
----
-
-## 🧠 Implemented Algorithms
-
-### Breadth-First Search (BFS)
-- Unweighted shortest path
-- Level-by-level exploration
-
-### Dijkstra’s Algorithm
-- Weighted shortest path
-- Priority queue based
-
-### A* (A-Star)
-- Heuristic-based (Manhattan distance)
-- Faster goal-oriented exploration
-
-All algorithms share a common interface and produce a unified step stream for visualization.
 
 ---
 
 ## 🚀 Getting Started
 
-### Clone the Repository
+### Prerequisites
+- **C++ Compiler**: GCC or Clang (supporting C++17)
+- **Node.js**: v16+ (for frontend)
+- **Make**: For building the backend
 
-```bash
-git clone https://github.com/<your-username>/pathfinding-visualizer.git
-cd pathfinding-visualizer
-```
+### 1. Build and Run Backend
 
----
-
-### Build & Run Backend (C++)
+The backend listens on port `8080`.
 
 ```bash
 cd backend
-make
-make run
+make clean
+make        # Compile optimized release build
+make run    # Start the server
 ```
+*You should see `Server listening on port 8080`. The terminal will also log incoming requests and algorithm stats.*
 
----
+### 2. Run Frontend
 
-### Run Frontend (React)
+The frontend runs on port `5173`.
 
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-
-Open your browser at:
-
-```
-http://localhost:5173
-```
+*Open your browser at `http://localhost:5173`.*
 
 ---
 
-## 🔌 Backend API
+## 🔌 API Contract
 
-### Endpoint
-```
-POST /solve
-```
+### `POST /solve`
 
-### Request Example
+**Request Body:**
 ```json
 {
   "rows": 20,
   "cols": 30,
-  "algorithm": "BFS",
+  "algorithm": "A_STAR",
   "start": { "row": 0, "col": 0 },
   "end": { "row": 19, "col": 29 },
   "cells": [
-    { "row": 5, "col": 6, "type": "WALL" }
-  ]
+    { "row": 5, "col": 6, "type": "WALL" },
+    { "row": 5, "col": 7, "type": "WALL" }
+  ] // Optimized: only sends non-empty cells
 }
 ```
 
-### Response Example
+**Response Body:**
 ```json
 {
-  "valid": true,
-  "visitedCount": 124,
-  "pathLength": 38,
+  "found": true,
+  "stats": {
+      "nodesVisited": 45,
+      "pathLength": 32,
+      "executionTime": 0.5
+  },
   "steps": [
-    { "type": "visit", "row": 1, "col": 0 },
-    { "type": "path", "row": 19, "col": 29 }
+    { "type": "VISITED", "row": 0, "col": 1 },
+    { "type": "VISITED", "row": 1, "col": 0 },
+    "...",
+    { "type": "PATH", "row": 19, "col": 29 }
   ]
 }
 ```
 
 ---
 
-## 🧪 Build Modes (Backend)
+## 🛠️ Tech Stack
 
-```bash
-make           # release build
-make debug     # debug build
-make clean
-```
+### Frontend
+- **React 18**: Component-based UI.
+- **Vite**: Ultra-fast build tool.
+- **TypeScript**: Type safety for API contracts.
+- **HTML5 Canvas**: High-performance grid rendering.
+
+### Backend
+- **C++17**: Core logic.
+- **nlohmann/json**: Modern JSON library for C++.
+- **POSIX Sockets**: Custom networking layer.
+- **Standard Library**: Used extensively (`std::vector`, `std::priority_queue`, `std::unique_ptr`).
 
 ---
 
-## 📌 Roadmap
+## 📌 Roadmap & Status
 
-- Frontend ↔ Backend full integration
-- Pause / Resume animation
-- Algorithm comparison mode
-- Maze generation
-- Weighted grids
-- Unit tests
-- CI pipeline
+- [x] **Backend**: Core algorithms (BFS, Dijkstra, A*) implemented.
+- [x] **Backend**: JSON parsing and response building.
+- [x] **Frontend**: Interactive Grid and Controls.
+- [x] **Integration**: Full end-to-end communication.
+- [x] **Visualization**: Smooth animation and real-time redrawing.
+- [ ] **Advanced Algorithms**: Bidirectional search, Greedy Best-First.
+- [ ] **Maze Generation**: Recursive backtracking maze generator.
 
 ---
 

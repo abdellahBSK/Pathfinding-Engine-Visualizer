@@ -6,12 +6,13 @@ interface GridCanvasProps {
   grid: Grid;
   cellSize: number;
   onGridChange: (grid: Grid) => void;
+  version?: number;
 }
 
 /**
  * Canvas-based grid renderer with interactive editing
  */
-export default function GridCanvas({ grid, cellSize, onGridChange }: GridCanvasProps) {
+export default function GridCanvas({ grid, cellSize, onGridChange, version = 0 }: GridCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragType, setDragType] = useState<"wall" | "start" | "end" | null>(null);
@@ -66,28 +67,30 @@ export default function GridCanvas({ grid, cellSize, onGridChange }: GridCanvasP
         // Set color based on cell type
         switch (cell.type) {
           case CellType.START:
-            ctx.fillStyle = "#4ade80"; // Green
+            ctx.fillStyle = "#22C55E"; // Muted Green
             break;
           case CellType.END:
-            ctx.fillStyle = "#f87171"; // Red
+            ctx.fillStyle = "#EF4444"; // Muted Red
             break;
           case CellType.WALL:
-            ctx.fillStyle = "#1f2937"; // Dark gray
+            ctx.fillStyle = "#374151"; // Neutral Dark Gray
             break;
           case CellType.VISITED:
-            ctx.fillStyle = "#60a5fa"; // Blue
+            ctx.fillStyle = "#60A5FA"; // Soft Blue
             break;
           case CellType.PATH:
-            ctx.fillStyle = "#fbbf24"; // Yellow
+            ctx.fillStyle = "#F59E0B"; // Warm Amber
             break;
           default:
-            ctx.fillStyle = "#ffffff"; // White
+            ctx.fillStyle = "transparent";
         }
 
-        ctx.fillRect(x, y, cellSize, cellSize);
+        if (cell.type !== CellType.EMPTY) {
+          ctx.fillRect(x, y, cellSize, cellSize);
+        }
 
-        // Draw grid lines
-        ctx.strokeStyle = "#e5e7eb";
+        // Draw grid lines (Subtle)
+        ctx.strokeStyle = "#E5E7EB";
         ctx.lineWidth = 1;
         ctx.strokeRect(x, y, cellSize, cellSize);
       }
@@ -191,10 +194,10 @@ export default function GridCanvas({ grid, cellSize, onGridChange }: GridCanvasP
     setDragType(null);
   }, []);
 
-  // Redraw when grid changes
+  // Redraw when grid changes or version updates
   useEffect(() => {
     drawGrid();
-  }, [drawGrid]);
+  }, [drawGrid, version]);
 
   // Set up canvas size
   useEffect(() => {
@@ -235,8 +238,9 @@ export default function GridCanvas({ grid, cellSize, onGridChange }: GridCanvasP
         onMouseLeave={handleMouseLeave}
         onContextMenu={(e) => e.preventDefault()}
         style={{
-          border: "2px solid #374151",
+          boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
           borderRadius: "4px",
+          backgroundColor: "#ffffff",
           cursor: isDragging ? "grabbing" : "grab",
         }}
       />

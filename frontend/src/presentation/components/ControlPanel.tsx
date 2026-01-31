@@ -104,13 +104,13 @@ export default function ControlPanel({
         </p>
         <ul>
           <li>
-            Click on a cell to set <span style={{ color: "#4ade80" }}>START</span> (green)
+            Click on a cell to set <span style={{ color: "#22C55E", fontWeight: 600 }}>START</span> (Green)
           </li>
           <li>
-            Right-click (or hold Ctrl/Cmd) to set <span style={{ color: "#f87171" }}>END</span> (red)
+            Right-click (or hold Ctrl/Cmd) to set <span style={{ color: "#EF4444", fontWeight: 600 }}>END</span> (Red)
           </li>
           <li>
-            Click and drag to draw/erase <span style={{ color: "#1f2937" }}>WALLS</span> (black)
+            Click and drag to draw/erase <span style={{ color: "#374151", fontWeight: 600 }}>WALLS</span> (Gray)
           </li>
           <li>Click on START/END and drag to move them</li>
           <li>Select an algorithm and click "Start" to visualize pathfinding</li>

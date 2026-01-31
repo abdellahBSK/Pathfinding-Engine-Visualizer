@@ -1,15 +1,20 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { Grid } from "../../domain/models/Grid";
 import { CellType } from "../../domain/models/Cell";
 import { Algorithm } from "../../domain/types/Algorithm";
 import { createInitialGridState } from "../../application/state/gridStore";
 import GridCanvas from "../components/GridCanvas";
 import ControlPanel from "../components/ControlPanel";
+import { PathfindingApi } from "../../infrastructure/api/pathfindingApi";
+import type { SolveRequest } from "../../infrastructure/api/pathfindingApi";
 
 /**
  * Main page for the pathfinding visualizer
  */
 function HomePage() {
+  const isRunningRef = useRef(false);
+  const [version, setVersion] = useState(0);
+
   const [gridState, setGridState] = useState(() => {
     const state = createInitialGridState();
     // Set default start and end positions
@@ -79,7 +84,9 @@ function HomePage() {
     setGridState((prev) => ({ ...prev, animationSpeed: speed }));
   }, []);
 
-  const handleStart = useCallback(() => {
+
+
+  const handleStart = useCallback(async () => {
     // Validate grid has start and end
     const startCell = gridState.grid.getStartCell();
     const endCell = gridState.grid.getEndCell();
@@ -91,58 +98,120 @@ function HomePage() {
 
     // Reset pathfinding first
     gridState.grid.resetPathfinding();
+    setVersion(v => v + 1);
 
-    // In Phase 3, we just set the state. Actual pathfinding will be in Phase 7-8
     setGridState((prev) => ({
       ...prev,
       pathfindingState: "running",
       stats: null,
     }));
 
-    // TODO: Phase 7-8 will implement actual pathfinding logic
-    console.log("Starting pathfinding with algorithm:", gridState.selectedAlgorithm);
-    console.log("Animation speed:", gridState.animationSpeed, "ms/step");
+    isRunningRef.current = true;
+
+    try {
+      // Create request payload
+      const request: SolveRequest = gridState.grid.toJSON() as unknown as SolveRequest;
+      request.algorithm = gridState.selectedAlgorithm;
+
+      console.log("Sending request:", request);
+      const response = await PathfindingApi.solve(request);
+      console.log("Received response:", response);
+
+      if (!response.found && response.steps.length === 0) {
+        alert("No path found!");
+        setGridState((prev) => ({ ...prev, pathfindingState: "completed" }));
+        isRunningRef.current = false;
+        return;
+      }
+
+      // Animate steps
+      const animateSteps = async () => {
+        for (let i = 0; i < response.steps.length; i++) {
+          if (!isRunningRef.current) break;
+
+          const step = response.steps[i];
+          const { row, col, type } = step;
+
+          // Update grid (mutable)
+          if (type === "VISITED") {
+            gridState.grid.setCellType(row, col, CellType.VISITED);
+          } else if (type === "PATH") {
+            gridState.grid.setCellType(row, col, CellType.PATH);
+          }
+
+          // Trigger re-render by updating version
+          setVersion(v => v + 1);
+
+          // Wait
+          await new Promise((resolve) => setTimeout(resolve, gridState.animationSpeed));
+        }
+
+        if (isRunningRef.current) {
+          setGridState((prev) => ({
+            ...prev,
+            pathfindingState: "completed",
+            stats: {
+              ...response.stats,
+              found: response.found
+            }
+          }));
+          isRunningRef.current = false;
+        }
+      };
+
+      animateSteps();
+
+    } catch (error) {
+      console.error("Pathfinding failed:", error);
+      alert("Pathfinding failed. See console for details.");
+      setGridState((prev) => ({ ...prev, pathfindingState: "idle" }));
+      isRunningRef.current = false;
+    }
   }, [gridState]);
 
   const handleStop = useCallback(() => {
-    if (gridState.pathfindingState === "paused") {
-      // Reset if already paused
-      handleResetPathfinding();
-    } else {
-      // Pause if running
+    isRunningRef.current = false;
+
+    if (gridState.pathfindingState === "running") {
       setGridState((prev) => ({
         ...prev,
         pathfindingState: "paused",
       }));
+    } else if (gridState.pathfindingState === "paused") {
+      // Reset if already paused
+      handleResetPathfinding();
     }
   }, [gridState.pathfindingState, handleResetPathfinding]);
 
   return (
     <div className="home-page">
-      <header className="app-header">
-        <h1>Pathfinding Visualizer</h1>
-        <p className="subtitle">Visualize BFS, Dijkstra, and A* algorithms</p>
-      </header>
+      <aside className="app-sidebar">
+        <header className="app-header">
+          <h1>Pathfinding</h1>
+          <p className="subtitle">Visualizer</p>
+        </header>
 
-      <ControlPanel
-        selectedAlgorithm={gridState.selectedAlgorithm}
-        animationSpeed={gridState.animationSpeed}
-        pathfindingState={gridState.pathfindingState}
-        onAlgorithmChange={handleAlgorithmChange}
-        onSpeedChange={handleSpeedChange}
-        onStart={handleStart}
-        onStop={handleStop}
-        onClearGrid={handleClearGrid}
-        onResetPathfinding={handleResetPathfinding}
-      />
+        <ControlPanel
+          selectedAlgorithm={gridState.selectedAlgorithm}
+          animationSpeed={gridState.animationSpeed}
+          pathfindingState={gridState.pathfindingState}
+          onAlgorithmChange={handleAlgorithmChange}
+          onSpeedChange={handleSpeedChange}
+          onStart={handleStart}
+          onStop={handleStop}
+          onClearGrid={handleClearGrid}
+          onResetPathfinding={handleResetPathfinding}
+        />
+      </aside>
 
-      <div className="grid-container">
+      <main className="grid-container">
         <GridCanvas
           grid={gridState.grid}
           cellSize={gridState.cellSize}
           onGridChange={handleGridChange}
+          version={version}
         />
-      </div>
+      </main>
     </div>
   );
 }

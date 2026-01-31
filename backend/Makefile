@@ -42,7 +42,7 @@ ifeq ($(OS),Windows_NT)
 else
 	TARGET_EXT :=
 	LDFLAGS    := -pthread
-	MKDIR_CMD  := mkdir -p $1
+	MKDIR_CMD  = mkdir -p "$(1)"
 	RM_CMD     := rm -rf
 endif
 

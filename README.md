@@ -88,7 +88,20 @@ pathfinding-visualizer/
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### 🐳 Using Docker (Recommended)
+
+The easiest way to run the entire application (Frontend and Backend) is using Docker Compose.
+
+```bash
+docker compose build
+docker compose up -d
+```
+- **Frontend**: Available at `http://localhost:5173`
+- **Backend API**: Listening on `http://localhost:8080`
+
+### 💻 Manual Setup
+
+#### Prerequisites
 - **C++ Compiler**: GCC or Clang (supporting C++17)
 - **Node.js**: v16+ (for frontend)
 - **Make**: For building the backend

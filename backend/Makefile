@@ -14,7 +14,7 @@ RM       ?= rm -rf
 # ============================================================
 BUILD_MODE ?= release
 
-CXXFLAGS_COMMON := -std=c++17 -Wall -Wextra -Iinclude -pthread
+CXXFLAGS_COMMON := -std=c++17 -Wall -Wextra -Iinclude -pthread -fPIE
 CXXFLAGS_DEBUG  := -O0 -g -DDEBUG
 CXXFLAGS_RELEASE:= -O2 -DNDEBUG
 
@@ -41,7 +41,7 @@ ifeq ($(OS),Windows_NT)
 	RM_CMD     := rmdir /s /q
 else
 	TARGET_EXT :=
-	LDFLAGS    := -pthread
+	LDFLAGS    := -pthread -pie
 	MKDIR_CMD  = mkdir -p "$(1)"
 	RM_CMD     := rm -rf
 endif
